@@ -302,8 +302,8 @@ app/
     │   └── styles.css   # Estilos de base_bootstrap.html (se retira con Bootstrap)
     ├── img/             # Imágenes de la portada (hero-640/1280.webp) y su origen
     ├── fonts/           # Atkinson Hyperlegible y Fraunces en WOFF2 (OFL)
-    ├── js/app.js        # Confirmaciones `data-confirmar`, límite de tamaño de la foto, doble envío,
-    │                    # foco en el resumen de errores y menús de base.html (sin JavaScript inline)
+    ├── js/app.js        # Confirmaciones `data-confirmar`, límite de tamaño y vista previa de la foto,
+    │                    # doble envío, foco en el resumen de errores y menús de base.html (sin JS inline)
     ├── js/con-js.js     # Marca <html> con .con-js antes del primer pintado (head de base.html)
     └── vendor/bootstrap/5.3.0/  # Bootstrap CSS y bundle JS con su LICENSE (ADR-0001), sin CDN
 
@@ -385,6 +385,15 @@ cambiar las plantillas:
   bfcache (`pageshow`) se libera enseguida.
 - **Foco:** si la página tiene un `[data-resumen-errores]` (con
   `tabindex="-1"`), recibe el foco al cargar.
+- **Foto (formulario de mascota):** un archivo mayor que `data-max-bytes` se
+  rechaza con `setCustomValidity` y un error con el marcado de la macro
+  `campo` (`p.campo__error` y `.campo--invalido`). Con `data-vista-previa`
+  (id de un `<figure hidden>`), la imagen elegida se lee con `FileReader`
+  como `data:`, porque la CSP (`img-src 'self' https: data:`) no admite
+  `blob:`, y se anuncia en la región `role="status"` `<id>-estado`. Un
+  archivo grande, que no es imagen o que no se puede pintar no se muestra;
+  sin JS la figura sigue oculta. Un turno por campo evita que una lectura
+  lenta pise a la siguiente.
 
 Los e2e están en `tests/e2e/test_navegacion.py` y `test_admin.py`. Usan
 `/_pruebas/formulario`, una página en HTML plano que solo registra
@@ -520,8 +529,8 @@ página extiende una sola; `tests/test_base.py` comprueba cuáles usan la nueva.
 
 | Base | Carga | Quién la usa |
 |------|-------|--------------|
-| `base.html` | `sistema.css`, `marca.css` y `app.js` | Las páginas migradas al sistema de diseño (hoy, las de error). Toda página nueva o migrada |
-| `base_bootstrap.html` | Bootstrap vendorizado con SRI, `styles.css` y `app.js` | Las que aún no se han migrado. Se borra en B5.4, con Bootstrap |
+| `base.html` | `sistema.css`, `marca.css` y `app.js` | Todas las páginas desde B5.2 (el formulario de mascota fue la última en migrar). Toda página nueva |
+| `base_bootstrap.html` | Bootstrap vendorizado con SRI, `styles.css` y `app.js` | Ya no la extiende ninguna página. Se borra en B5.4, con Bootstrap |
 
 `base.html` tiene los mismos bloques que la antigua (`title`, `extra_css`,
 `content` y `extra_js`), así que migrar una página empieza por cambiar su

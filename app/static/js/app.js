@@ -102,22 +102,31 @@ function describirCon(campo, id, activar) {
 }
 
 // Muestra el error junto al campo (en <id>-error, que se crea si no existe) o,
-// sin mensaje, lo quita junto con las marcas de campo no válido.
+// sin mensaje, lo quita junto con las marcas de campo no válido. El error
+// tiene el mismo marcado que el de la macro `campo` (macros/formulario.html):
+// un p.campo__error con «Error: » para el lector de pantalla, y el
+// contenedor .campo con .campo--invalido.
 function mostrarErrorDeCampo(campo, mensaje) {
     var id = campo.id + '-error';
     var nodo = document.getElementById(id);
     if (mensaje) {
         if (!nodo) {
-            nodo = document.createElement('div');
+            nodo = document.createElement('p');
             nodo.id = id;
-            nodo.className = 'invalid-feedback';
+            nodo.className = 'campo__error';
             campo.insertAdjacentElement('afterend', nodo);
         }
-        nodo.textContent = mensaje;
+        var prefijo = document.createElement('span');
+        prefijo.className = 'visualmente-oculto';
+        prefijo.textContent = 'Error: ';
+        nodo.replaceChildren(prefijo, document.createTextNode(mensaje));
     } else if (nodo) {
         nodo.remove();
     }
-    campo.classList.toggle('is-invalid', Boolean(mensaje));
+    var contenedor = campo.closest('.campo');
+    if (contenedor) {
+        contenedor.classList.toggle('campo--invalido', Boolean(mensaje));
+    }
     if (mensaje) {
         campo.setAttribute('aria-invalid', 'true');
     } else {
@@ -126,24 +135,107 @@ function mostrarErrorDeCampo(campo, mensaje) {
     describirCon(campo, id, Boolean(mensaje));
 }
 
+// Vista previa de la foto elegida (B5.2). El campo de archivo lleva
+// data-vista-previa con el id de un <figure hidden>; su región role="status"
+// (<id>-estado) ya existe al cargar, para que el anuncio se lea. La imagen se
+// lee con FileReader como data: porque la CSP (img-src 'self' https: data:)
+// no admite blob:. No se previsualiza un archivo demasiado grande ni uno que
+// no es una imagen, y un archivo que el navegador no sabe pintar se avisa
+// sin mostrar nada: el servidor sigue siendo quien lo valida. Sin JS la
+// figura sigue oculta y el formulario funciona igual.
+var turnosVistaPrevia = new WeakMap();
+
+function mostrarVistaPrevia(campo, descartar) {
+    var figura = document.getElementById(campo.dataset.vistaPrevia);
+    if (!figura) {
+        return;
+    }
+    var estado = document.getElementById(figura.id + '-estado');
+    var archivo = campo.files && campo.files[0];
+    // Cada cambio abre un turno: una lectura anterior que acabe tarde no pisa a la nueva
+    var turno = (turnosVistaPrevia.get(campo) || 0) + 1;
+    turnosVistaPrevia.set(campo, turno);
+    var vigente = function () {
+        return turnosVistaPrevia.get(campo) === turno;
+    };
+    var anunciar = function (texto) {
+        if (estado) {
+            estado.textContent = texto;
+        }
+    };
+    var ocultar = function (texto) {
+        figura.hidden = true;
+        Array.prototype.forEach.call(figura.querySelectorAll('img'), function (imagen) {
+            imagen.remove();
+        });
+        anunciar(texto);
+    };
+    if (!archivo || descartar || typeof FileReader === 'undefined') {
+        ocultar('');
+        return;
+    }
+    var sinVistaPrevia = 'No se puede mostrar la vista previa de ' + archivo.name + '.';
+    // Un archivo que no es una imagen se dice (WCAG 4.1.3), no solo se oculta
+    if (!/^image\//.test(archivo.type)) {
+        ocultar(sinVistaPrevia + ' No es una imagen.');
+        return;
+    }
+    var lector = new FileReader();
+    lector.addEventListener('load', function () {
+        if (!vigente()) {
+            return;
+        }
+        var imagen = document.createElement('img');
+        imagen.className = 'foto-formulario__imagen';
+        imagen.alt = 'Foto elegida: ' + archivo.name;
+        imagen.addEventListener('load', function () {
+            if (vigente()) {
+                figura.hidden = false;
+                anunciar('Vista previa de ' + archivo.name + ' lista.');
+            }
+        });
+        imagen.addEventListener('error', function () {
+            if (vigente()) {
+                ocultar(sinVistaPrevia);
+            }
+        });
+        ocultar('');
+        figura.insertBefore(imagen, figura.firstChild);
+        imagen.src = lector.result;
+    });
+    lector.addEventListener('error', function () {
+        if (vigente()) {
+            ocultar(sinVistaPrevia);
+        }
+    });
+    lector.readAsDataURL(archivo);
+}
+
 // Rechaza en el navegador los archivos que superan data-max-bytes. El servidor
 // descarta entera una petición demasiado grande (413) y no puede conservar lo
 // escrito en el formulario; así ni siquiera se envía. Elegir otro archivo (o
 // quitarlo) borra también el error que dio el servidor con el anterior.
+// Después actualiza la vista previa, si el campo la tiene.
 document.addEventListener('change', function (event) {
     var campo = event.target;
-    var maximo = Number(campo.dataset && campo.dataset.maxBytes);
-    if (campo.type !== 'file' || !maximo) {
+    if (campo.type !== 'file') {
         return;
     }
-    var demasiado = Array.prototype.some.call(campo.files, function (archivo) {
-        return archivo.size > maximo;
-    });
-    var mensaje = demasiado ? campo.dataset.mensajeTamano : '';
-    campo.setCustomValidity(mensaje);
-    mostrarErrorDeCampo(campo, mensaje);
-    if (demasiado) {
-        campo.reportValidity();
+    var maximo = Number(campo.dataset.maxBytes);
+    var demasiado = false;
+    if (maximo) {
+        demasiado = Array.prototype.some.call(campo.files, function (archivo) {
+            return archivo.size > maximo;
+        });
+        var mensaje = demasiado ? campo.dataset.mensajeTamano : '';
+        campo.setCustomValidity(mensaje);
+        mostrarErrorDeCampo(campo, mensaje);
+        if (demasiado) {
+            campo.reportValidity();
+        }
+    }
+    if (campo.dataset.vistaPrevia) {
+        mostrarVistaPrevia(campo, demasiado);
     }
 });
 

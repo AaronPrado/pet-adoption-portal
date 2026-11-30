@@ -1,221 +1,189 @@
-{% extends "base_bootstrap.html" %}
+{% extends "base.html" %}
+{% import "macros/formulario.html" as f %}
+{% import "macros/componentes.html" as c %}
 
-{% block title %}{% if mascota %}Editar{% else %}Nueva{% endif %} Mascota - Panel Admin{% endblock %}
+{#
+  Alta y edición de una mascota en el panel (B5.2). Contrato `valores`/
+  `errores` con 400: el error va junto a su campo y el resumen de errores
+  recibe el foco (app.js). La especie sugiere las ya usadas (`especies`, con
+  un datalist) y admite una nueva. Los campos de foto se escriben a mano
+  porque la macro `campo` no tiene `type="file"` y el enlace, sin subida, lo
+  describen también el aviso y el error del archivo; usan las mismas clases
+  que `campo`. app.js rellena la vista previa (`data-vista-previa`) con un
+  data: (la CSP no admite blob:); sin JS queda oculta. El estado no se edita
+  aquí: lo cambian las solicitudes o sus dos acciones (ADR-0004).
+#}
+{% set titulo = 'Editar a ' ~ mascota.nombre if mascota else 'Nueva mascota' %}
+{% set errores = errores or {} %}
+{% set valores = valores or {} %}
+{#- Sin valor guardado, «Sin especificar» queda marcada #}
+{% set opciones = {'sexo': valores.sexo or '', 'tamano': valores.tamano or ''} %}
+
+{% block title %}{{ titulo }} - {{ marca_nombre }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/paginas/admin-form.css') }}">
+{% endblock %}
 
 {% block content %}
-<div class="row mb-3">
-    <div class="col-12">
-        <a href="{{ url_for('mascotas.admin_lista') }}" class="btn btn-light">
-            ← Volver al panel
-        </a>
-    </div>
-</div>
+<div class="admin-form">
+    {{ c.cabecera_pagina(titulo, volver_url=url_for('mascotas.admin_lista'),
+                         volver_texto='Volver a gestión de mascotas') }}
+    {#- Sin subida no hay campo #foto: su error se corrige en el enlace #}
+    {{ f.resumen_errores(errores, destinos={} if subida_disponible else {'foto': 'foto_url'}) }}
 
-<div class="row justify-content-center">
-    <div class="col-md-8">
-        <div class="card">
-            <div class="card-body p-4">
-                <h2 class="text-center mb-4">
-                    {% if mascota %}Editar Mascota{% else %}Nueva Mascota{% endif %}
-                </h2>
+    <form class="admin-form__panel" method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {{ f.leyenda_obligatorios() }}
 
-                <form method="POST" enctype="multipart/form-data">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <div class="row">
-                        <!-- Nombre -->
-                        <div class="col-md-4 mb-3">
-                            <label for="nombre" class="form-label">Nombre *</label>
-                            <input type="text" class="form-control{% if errores.nombre %} is-invalid{% endif %}" id="nombre" name="nombre"
-                                value="{{ valores.nombre or '' }}" placeholder="Ej: Max" required
-                                {%- if errores.nombre %} aria-invalid="true" aria-describedby="nombre-error"{% endif %}>
-                            {% if errores.nombre %}<div id="nombre-error" class="invalid-feedback">{{ errores.nombre }}</div>{% endif %}
-                        </div>
+        <div class="admin-form__fila">
+            {{ f.campo('nombre', 'Nombre', valores, errores, obligatorio=true, atributos={'autocomplete': 'off'}) }}
+            {{ f.campo('especie', 'Especie', valores, errores, obligatorio=true,
+                       ayuda='Elige una de la lista o escribe una nueva.',
+                       atributos={'list': 'especies-existentes', 'autocomplete': 'off'}) }}
+            <datalist id="especies-existentes">
+                {%- for especie in especies %}
+                <option value="{{ especie }}">
+                {%- endfor %}
+            </datalist>
+            {{ f.campo('raza', 'Raza', valores, errores, atributos={'autocomplete': 'off'}) }}
+            {{ f.campo('edad_aprox', 'Edad aproximada', valores, errores, tipo='number',
+                       ayuda='En años, de 0 a 30. Pon 0 si tiene menos de un año.',
+                       atributos={'min': 0, 'max': 30}) }}
+        </div>
 
-                        <!-- Especie -->
-                        <div class="col-md-4 mb-3">
-                            <label for="especie" class="form-label">Especie *</label>
-                            <input type="text" class="form-control{% if errores.especie %} is-invalid{% endif %}" id="especie" name="especie"
-                                value="{{ valores.especie or '' }}" placeholder="Ej: Perro, Gato" required
-                                {%- if errores.especie %} aria-invalid="true" aria-describedby="especie-error"{% endif %}>
-                            {% if errores.especie %}<div id="especie-error" class="invalid-feedback">{{ errores.especie }}</div>{% endif %}
-                        </div>
+        <div class="admin-form__fila">
+            {{ f.grupo_opciones('sexo', 'Sexo', [('', 'Sin especificar'), ('Macho', 'Macho'), ('Hembra', 'Hembra'),
+                                ('Desconocido', 'No se sabe')],
+                                opciones, errores) }}
+            {{ f.grupo_opciones('tamano', 'Tamaño', [('', 'Sin especificar'), ('Pequeño', 'Pequeño'),
+                                ('Mediano', 'Mediano'), ('Grande', 'Grande')], opciones, errores) }}
+        </div>
 
-                        <!-- Raza -->
-                        <div class="col-md-4 mb-3">
-                            <label for="raza" class="form-label">Raza</label>
-                            <input type="text" class="form-control" id="raza" name="raza"
-                                value="{{ valores.raza or '' }}" placeholder="Ej: Labrador, Mestizo">
-                        </div>
+        {{ f.campo('descripcion', 'Descripción', valores, errores, tipo='textarea', obligatorio=true, filas=5,
+                   ayuda='Al menos 10 caracteres. Cuenta cómo es, su historia y qué hogar necesita.') }}
 
-                        <!-- Edad -->
-                        <div class="col-md-4 mb-3">
-                            <label for="edad_aprox" class="form-label">Edad Aproximada (años)</label>
-                            <input type="number" class="form-control{% if errores.edad_aprox %} is-invalid{% endif %}" id="edad_aprox" name="edad_aprox"
-                                value="{{ valores.edad_aprox or '' }}" placeholder="Ej: 3" min="0"
-                                max="30"
-                                {%- if errores.edad_aprox %} aria-invalid="true" aria-describedby="edad_aprox-error"{% endif %}>
-                            {% if errores.edad_aprox %}<div id="edad_aprox-error" class="invalid-feedback">{{ errores.edad_aprox }}</div>{% endif %}
-                        </div>
+        {#- A mano: grupo_opciones admite tipo='checkbox', pero todas sus casillas
+            comparten un `name`, y aquí cada una tiene el suyo (vacunado, esterilizado) #}
+        <fieldset class="grupo-opciones">
+            <legend class="grupo-opciones__leyenda">Salud</legend>
+            {%- for casilla, texto in (('vacunado', 'Vacunado'), ('esterilizado', 'Esterilizado')) %}
+            <div class="opcion">
+                <input class="opcion__control" type="checkbox" id="{{ casilla }}" name="{{ casilla }}"
+                       {%- if valores[casilla] %} checked{% endif %}>
+                <label class="opcion__etiqueta" for="{{ casilla }}">{{ texto }}</label>
+            </div>
+            {%- endfor %}
+        </fieldset>
 
-                        <!-- Sexo -->
-                        <div class="col-md-4 mb-3">
-                            <label for="sexo" class="form-label">Sexo</label>
-                            <select class="form-select" id="sexo" name="sexo">
-                                <option value="">Sin especificar</option>
-                                <option value="Macho" {% if valores.sexo=='Macho' %}selected{% endif %}>
-                                    Macho</option>
-                                <option value="Hembra" {% if valores.sexo=='Hembra' %}selected{% endif %}>
-                                    Hembra</option>
-                            </select>
-                        </div>
+        <div class="admin-form__foto">
+            {% if mascota and mascota.foto_url %}
+            {%- set srcset = mascota.foto_url|srcset_foto %}
+            <figure class="foto-formulario">
+                <img class="foto-formulario__imagen" src="{{ mascota.foto_url }}"
+                     {%- if srcset %} srcset="{{ srcset }}" sizes="16rem"{% endif %}
+                     width="800" height="600" alt="Foto actual de {{ mascota.nombre }}, {{ mascota.especie|lower }}"
+                     decoding="async">
+                <figcaption class="foto-formulario__pie">Foto actual</figcaption>
+            </figure>
+            {% endif %}
 
-                        <!-- Tamaño -->
-                        <div class="col-md-4 mb-3">
-                            <label for="tamano" class="form-label">Tamaño</label>
-                            <select class="form-select" id="tamano" name="tamano">
-                                <option value="">Sin especificar</option>
-                                <option value="Pequeño" {% if valores.tamano=='Pequeño' %}selected{% endif
-                                    %}>Pequeño</option>
-                                <option value="Mediano" {% if valores.tamano=='Mediano' %}selected{% endif
-                                    %}>Mediano</option>
-                                <option value="Grande" {% if valores.tamano=='Grande' %}selected{% endif %}>
-                                    Grande</option>
-                            </select>
-                        </div>
+            {% if subida_disponible %}
+            {%- set describe_foto = (['foto-error'] if errores.foto else []) + (['foto-aviso'] if foto_descartada else []) + ['foto-ayuda'] %}
+            <div class="campo{% if errores.foto %} campo--invalido{% endif %}">
+                <label class="campo__etiqueta" for="foto">Foto de la mascota</label>
+                <input class="campo__control" type="file" id="foto" name="foto"
+                       accept=".jpg,.jpeg,.png,.gif,.webp,image/jpeg,image/png,image/gif,image/webp"
+                       data-max-bytes="{{ max_bytes_foto }}"
+                       data-mensaje-tamano="La foto ocupa más de {{ max_mb_foto }} MB. Elige otra más pequeña o quita el archivo para usar una URL."
+                       data-vista-previa="foto-vista-previa"
+                       {%- if errores.foto %} aria-invalid="true"{% endif %} aria-describedby="{{ describe_foto|join(' ') }}">
+                {%- if errores.foto %}
+                <p id="foto-error" class="campo__error"><span class="visualmente-oculto">Error: </span>{{ errores.foto }}</p>
+                {%- endif %}
+                {%- if foto_descartada %}
+                <p id="foto-aviso" class="campo__ayuda">Vuelve a seleccionar la foto: el navegador no la conserva al mostrar el formulario de nuevo.</p>
+                {%- endif %}
+                <p id="foto-ayuda" class="campo__ayuda">JPG, PNG, GIF o WebP. Máximo {{ max_mb_foto }} MB.</p>
+            </div>
+            {#- app.js pone aquí la imagen elegida y anuncia que está lista #}
+            <figure id="foto-vista-previa" class="foto-formulario foto-formulario--previa" hidden>
+                <figcaption class="foto-formulario__pie">
+                    {{- 'Vista previa: sustituirá a la foto actual al guardar' if mascota and mascota.foto_url else 'Vista previa de la foto elegida' -}}
+                </figcaption>
+            </figure>
+            <p id="foto-vista-previa-estado" class="visualmente-oculto" role="status"></p>
+            {% else %}
+            <div class="campo{% if errores.foto %} campo--invalido{% endif %}">
+                <p class="campo__etiqueta">Foto de la mascota</p>
+                <p id="foto-no-disponible" class="campo__ayuda">La subida de archivos no está disponible en este servidor: pega el enlace de una imagen.</p>
+                {%- if errores.foto %}
+                <p id="foto-error" class="campo__error"><span class="visualmente-oculto">Error: </span>{{ errores.foto }}</p>
+                {%- endif %}
+            </div>
+            {% endif %}
 
-                        <!-- Descripción -->
-                        <div class="col-12 mb-3">
-                            <label for="descripcion" class="form-label">Descripción *</label>
-                            <textarea class="form-control{% if errores.descripcion %} is-invalid{% endif %}" id="descripcion" name="descripcion" rows="4"
-                                placeholder="Cuéntanos sobre su personalidad, historia, etc."
-                                required
-                                {%- if errores.descripcion %} aria-invalid="true" aria-describedby="descripcion-error descripcion-ayuda"{% endif %}>{{ valores.descripcion or '' }}</textarea>
-                            {% if errores.descripcion %}<div id="descripcion-error" class="invalid-feedback">{{ errores.descripcion }}</div>{% endif %}
-                            <small id="descripcion-ayuda" class="text-muted">Mínimo 10 caracteres</small>
-                        </div>
-
-                        <!-- Foto -->
-                        <div class="col-12 mb-3">
-                            {% if subida_disponible %}
-                            <label for="foto" class="form-label">Foto de la mascota</label>
-                            <input type="file" class="form-control{% if errores.foto %} is-invalid{% endif %}" id="foto" name="foto"
-                                accept=".jpg,.jpeg,.png,.gif,.webp,image/jpeg,image/png,image/gif,image/webp"
-                                data-max-bytes="{{ max_bytes_foto }}"
-                                data-mensaje-tamano="La foto ocupa más de {{ max_mb_foto }} MB. Elige otra más pequeña o quita el archivo para usar una URL."
-                                {%- set describe_foto = (['foto-error'] if errores.foto else []) + (['foto-aviso'] if foto_descartada else []) + ['foto-ayuda'] %}
-                                {%- if errores.foto %} aria-invalid="true"{% endif %} aria-describedby="{{ describe_foto|join(' ') }}">
-                            {% if errores.foto %}<div id="foto-error" class="invalid-feedback">{{ errores.foto }}</div>{% endif %}
-                            {% if foto_descartada %}<div id="foto-aviso" class="form-text">Vuelve a seleccionar la foto: el navegador no la conserva al mostrar el formulario de nuevo.</div>{% endif %}
-                            <div id="foto-ayuda" class="form-text">JPG, PNG, GIF o WebP. Máximo {{ max_mb_foto }} MB.</div>
-                            {% else %}
-                            <p class="form-label mb-1">Foto de la mascota</p>
-                            <p id="foto-no-disponible" class="form-text mt-0">La subida de archivos no está disponible en este servidor: pega el enlace de una imagen.</p>
-                            {% if errores.foto %}<div id="foto-error" class="invalid-feedback d-block">{{ errores.foto }}</div>{% endif %}
-                            {% endif %}
-
-                            <div class="mt-2">
-                                <label for="foto_url" class="form-label{% if subida_disponible %} text-muted{% endif %}">
-                                    {%- if subida_disponible %}O pega el enlace de una imagen{% else %}Enlace de la foto{% endif -%}
-                                </label>
-                                {#- type="text": en edición puede llevar la ruta relativa /fotos/<clave>, que type="url" no admite #}
-                                <input type="text" inputmode="url" spellcheck="false" class="form-control{% if errores.foto_url %} is-invalid{% endif %}" id="foto_url" name="foto_url"
-                                    value="{{ valores.foto_url or '' }}"
-                                    placeholder="https://ejemplo.com/foto.jpg"
-                                    {#- Sin subida, el aviso y el error del archivo se leen desde el único campo de foto #}
-                                    {%- set describe_url = (['foto_url-error'] if errores.foto_url else [])
-                                        + ([] if subida_disponible else (['foto-error'] if errores.foto else []) + ['foto-no-disponible'])
-                                        + ['foto_url-ayuda'] %}
-                                    {%- if errores.foto_url %} aria-invalid="true"{% endif %} aria-describedby="{{ describe_url|join(' ') }}">
-                                {% if errores.foto_url %}<div id="foto_url-error" class="invalid-feedback">{{ errores.foto_url }}</div>{% endif %}
-                                <div id="foto_url-ayuda" class="form-text">
-                                    Si escribes un enlace nuevo, debe empezar por https://.{% if subida_disponible %} Si también subes un archivo, se usará el archivo.{% endif %}
-                                    Déjalo vacío para dejar la mascota sin foto.
-                                </div>
-                            </div>
-
-                            {% if mascota and mascota.foto_url %}
-                            <div class="mt-2">
-                                <small class="text-muted">Imagen actual:</small><br>
-                                <img src="{{ mascota.foto_url }}" alt="Foto actual de {{ mascota.nombre }}"
-                                    class="rounded mt-1 foto-actual">
-                            </div>
-                            {% endif %}
-                        </div>
-
-                        <!-- Vacunado -->
-                        <div class="col-md-6 mb-3">
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" id="vacunado" name="vacunado" {% if
-                                    valores.vacunado %}checked{% endif %}>
-                                <label class="form-check-label" for="vacunado">
-                                    Vacunado
-                                </label>
-                            </div>
-                        </div>
-
-                        <!-- Esterilizado -->
-                        <div class="col-md-6 mb-3">
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" id="esterilizado" name="esterilizado" {%
-                                    if valores.esterilizado %}checked{% endif %}>
-                                <label class="form-check-label" for="esterilizado">
-                                    Esterilizado
-                                </label>
-                            </div>
-                        </div>
-
-                        <!-- Botones -->
-                        <div class="col-12">
-                            <div class="d-flex gap-2">
-                                <button type="submit" class="btn btn-primary btn-lg flex-grow-1">
-                                    {% if mascota %}Guardar Cambios{% else %}Crear Mascota{% endif %}
-                                </button>
-                                <a href="{{ url_for('mascotas.admin_lista') }}"
-                                    class="btn btn-light btn-lg flex-grow-1">
-                                    Cancelar
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                </form>
+            {#- Sin subida, el aviso y el error del archivo se leen desde el único campo de foto #}
+            {%- set describe_url = (['foto_url-error'] if errores.foto_url else [])
+                + ([] if subida_disponible else (['foto-error'] if errores.foto else []) + ['foto-no-disponible'])
+                + ['foto_url-ayuda'] %}
+            <div class="campo{% if errores.foto_url %} campo--invalido{% endif %}">
+                <label class="campo__etiqueta" for="foto_url">
+                    {%- if subida_disponible %}O pega el enlace de una imagen{% else %}Enlace de la foto{% endif -%}
+                </label>
+                {#- type="text": en edición puede llevar la ruta relativa /fotos/<clave>, que type="url" no admite #}
+                <input class="campo__control" type="text" id="foto_url" name="foto_url" inputmode="url" spellcheck="false"
+                       autocomplete="off" value="{{ valores.foto_url or '' }}"
+                       {%- if errores.foto_url %} aria-invalid="true"{% endif %} aria-describedby="{{ describe_url|join(' ') }}">
+                {%- if errores.foto_url %}
+                <p id="foto_url-error" class="campo__error"><span class="visualmente-oculto">Error: </span>{{ errores.foto_url }}</p>
+                {%- endif %}
+                <p id="foto_url-ayuda" class="campo__ayuda">
+                    Si escribes un enlace nuevo, debe empezar por https://.{% if subida_disponible %} Si también subes un archivo, se usará el archivo.{% endif %}
+                    Déjalo vacío para dejar la mascota sin foto.
+                </p>
             </div>
         </div>
 
-        {% if mascota %}
-        <!-- Estado: lo decide el flujo de solicitudes (ADR-0004) -->
-        <div class="card mt-4">
-            <div class="card-body p-4">
-                <h3 class="h5">Estado</h3>
-                {% if mascota.estado == 'adoptado' %}
-                    <p><span class="badge bg-secondary">Adoptado</span></p>
-                    {% if puede_volver_a_disponible %}
-                        <p class="text-muted">Se marcó como adoptada fuera del portal.</p>
-                        <form method="POST" action="{{ url_for('mascotas.admin_volver_a_disponible', mascota_id=mascota.id) }}"
-                              data-confirmar="¿Volver a poner a {{ mascota.nombre }} en el catálogo?">
-                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button type="submit" class="btn btn-outline-primary">Volver a disponible</button>
-                        </form>
-                    {% else %}
-                        <p class="text-muted mb-0">La adoptó una solicitud aprobada; esa adopción no se deshace desde aquí.</p>
-                    {% endif %}
-                {% else %}
-                    <p>
-                        <span class="badge bg-success">Disponible</span>
-                        {% if pendientes %}<span class="badge bg-info text-dark">Tiene solicitudes en curso</span>{% endif %}
-                    </p>
-                    <p class="text-muted">
-                        Pasa a adoptada al aprobar una solicitud. Si la adoptaron por otra vía, márcala aquí{% if pendientes %}:
-                        se rechazarán {{ pendientes }} solicitud{{ 'es' if pendientes != 1 }} pendiente{{ 's' if pendientes != 1 }}{% endif %}.
-                    </p>
-                    <form method="POST" action="{{ url_for('mascotas.admin_adoptar_fuera', mascota_id=mascota.id) }}"
-                          data-confirmar="¿Marcar a {{ mascota.nombre }} como adoptada fuera del portal?{% if pendientes %} Se rechazarán sus solicitudes pendientes.{% endif %}">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button type="submit" class="btn btn-outline-danger">Marcar como adoptada fuera del portal</button>
-                    </form>
-                {% endif %}
-            </div>
+        <div class="admin-form__acciones">
+            {{ f.boton('Guardar cambios' if mascota else 'Crear mascota') }}
+            {{ c.enlace_boton('Cancelar', url_for('mascotas.admin_lista'), 'secundario') }}
         </div>
+    </form>
+
+    {% if mascota %}
+    {%- set adoptada = etiqueta_estado('adoptado') %}
+    <section class="estado-mascota" aria-labelledby="estado-titulo">
+        <h2 id="estado-titulo">Estado</h2>
+        <p>{{ c.badge_estado(mascota.estado) }}</p>
+        {% if mascota.estado == 'adoptado' %}
+            {% if puede_volver_a_disponible %}
+            <p>Se marcó como adoptada fuera del portal. Si vuelve a estar disponible, {{ mascota.nombre }} volverá a aparecer en el catálogo público.</p>
+            <form method="POST" action="{{ url_for('mascotas.admin_volver_a_disponible', mascota_id=mascota.id) }}"
+                  data-confirmar="¿Volver a poner a {{ mascota.nombre }} en el catálogo?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                {{ f.boton('Volver a disponible', 'secundario') }}
+            </form>
+            {% else %}
+            <p>La adoptó una solicitud aprobada; esa adopción no se deshace desde aquí.</p>
+            {% endif %}
+        {% else %}
+            {%- if pendientes == 1 %}{% set solicitudes_pendientes = '1 solicitud pendiente' %}
+            {%- else %}{% set solicitudes_pendientes = pendientes ~ ' solicitudes pendientes' %}{% endif %}
+            {% if pendientes %}
+            <p>Tiene {{ solicitudes_pendientes }}.</p>
+            {% endif %}
+            <p>
+                Pasa a «{{ adoptada }}» al aprobar una solicitud. Si la adoptaron por otra vía, márcala aquí
+                {%- if pendientes %}: se {{ 'rechazará' if pendientes == 1 else 'rechazarán' }} {{ solicitudes_pendientes }}{% endif %}.
+            </p>
+            <form method="POST" action="{{ url_for('mascotas.admin_adoptar_fuera', mascota_id=mascota.id) }}"
+                  data-confirmar="¿Marcar a {{ mascota.nombre }} como adoptada fuera del portal?{% if pendientes %} Se rechazarán sus solicitudes pendientes.{% endif %}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                {{ f.boton('Marcar como adoptada fuera del portal', 'peligro') }}
+            </form>
         {% endif %}
-    </div>
+    </section>
+    {% endif %}
 </div>
 {% endblock %}

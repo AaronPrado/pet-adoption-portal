@@ -30,8 +30,8 @@ def test_admin_crea_y_borra_mascota(page, errores_js):
     page.get_by_label('Nombre').fill('Rex')
     page.get_by_label('Especie').fill('Perro')
     page.get_by_label('Descripción').fill('Perro grande y bonachón')
-    page.get_by_role('button', name='Crear Mascota').click()
-    expect(page.get_by_text('Mascota "Rex" creada exitosamente.')).to_be_visible()
+    page.get_by_role('button', name='Crear mascota').click()
+    expect(page.get_by_text('Se ha creado la ficha de Rex.')).to_be_visible()
 
     # Cancelar la confirmación no borra nada; el mensaje nombra a la mascota (P-43)
     dialogos = []
@@ -57,23 +57,23 @@ def test_alta_de_mascota_con_error_conserva_lo_escrito(page, errores_js):
     page.get_by_label('Nombre').fill('Lur')
     page.get_by_label('Especie').fill('Gato')
     page.get_by_label('Raza').fill('Europeo')
-    page.get_by_label('Sexo').select_option('Hembra')
+    page.get_by_label('Hembra').check()
     page.get_by_label('Descripción').fill('Corta')
     page.get_by_label('Vacunado').check()
-    page.get_by_role('button', name='Crear Mascota').click()
+    page.get_by_role('button', name='Crear mascota').click()
 
     descripcion = page.get_by_label('Descripción')
     expect(descripcion).to_have_attribute('aria-invalid', 'true')
-    expect(page.locator('#descripcion-error')).to_have_text('La descripción debe tener al menos 10 caracteres.')
+    expect(page.locator('#descripcion-error')).to_have_text('Error: La descripción debe tener al menos 10 caracteres.')
     expect(descripcion).to_have_value('Corta')
     expect(page.get_by_label('Nombre')).to_have_value('Lur')
     expect(page.get_by_label('Raza')).to_have_value('Europeo')
-    expect(page.get_by_label('Sexo')).to_have_value('Hembra')
+    expect(page.get_by_label('Hembra')).to_be_checked()
     expect(page.get_by_label('Vacunado')).to_be_checked()
 
     descripcion.fill('Gata tímida pero muy cariñosa')
-    page.get_by_role('button', name='Crear Mascota').click()
-    expect(page.get_by_text('Mascota "Lur" creada exitosamente.')).to_be_visible()
+    page.get_by_role('button', name='Crear mascota').click()
+    expect(page.get_by_text('Se ha creado la ficha de Lur.')).to_be_visible()
 
 
 def test_foto_demasiado_grande_no_se_envia(page, errores_js):
@@ -89,10 +89,10 @@ def test_foto_demasiado_grande_no_se_envia(page, errores_js):
 
     mensaje = 'La foto ocupa más de 5 MB. Elige otra más pequeña o quita el archivo para usar una URL.'
     assert foto.evaluate('campo => campo.validationMessage') == mensaje
-    expect(page.locator('#foto-error')).to_have_text(mensaje)
+    expect(page.locator('#foto-error')).to_have_text(f'Error: {mensaje}')
     expect(foto).to_have_attribute('aria-invalid', 'true')
     expect(foto).to_have_attribute('aria-describedby', 'foto-error foto-ayuda')
-    page.get_by_role('button', name='Crear Mascota').click()
+    page.get_by_role('button', name='Crear mascota').click()
     expect(page).to_have_url(re.compile(r'/mascotas/admin/nueva$'))
     expect(page.get_by_label('Nombre')).to_have_value('Bolt')
     # El envío no llegó a salir: el formulario no queda bloqueado
@@ -116,10 +116,10 @@ def test_elegir_otra_foto_quita_el_error_del_servidor(page, errores_js):
     page.get_by_label('Descripción').fill('Perra activa que adora correr')
     foto = page.get_by_label('Foto de la mascota')
     foto.set_input_files({'name': 'kira.png', 'mimeType': 'image/png', 'buffer': b'no es una imagen'})
-    page.get_by_role('button', name='Crear Mascota').click()
+    page.get_by_role('button', name='Crear mascota').click()
 
     expect(page.locator('#foto-error')).to_have_text(
-        'No hemos podido usar esa imagen. Sube un archivo JPG, PNG, GIF o WebP.')
+        'Error: No hemos podido usar esa imagen. Sube un archivo JPG, PNG, GIF o WebP.')
     expect(page.locator('#foto-aviso')).to_be_visible()
     expect(foto).to_have_attribute('aria-describedby', 'foto-error foto-aviso foto-ayuda')
     expect(page.get_by_label('Nombre')).to_have_value('Kira')
@@ -142,8 +142,8 @@ def test_foto_subida_se_ve_en_la_ficha(page, errores_js):
     Image.new('RGB', (40, 30), 'orange').save(buffer, format='PNG')
     page.get_by_label('Foto de la mascota').set_input_files(
         {'name': 'nala.png', 'mimeType': 'image/png', 'buffer': buffer.getvalue()})
-    page.get_by_role('button', name='Crear Mascota').click()
-    expect(page.get_by_text('Mascota "Nala" creada exitosamente.')).to_be_visible()
+    page.get_by_role('button', name='Crear mascota').click()
+    expect(page.get_by_text('Se ha creado la ficha de Nala.')).to_be_visible()
 
     page.goto('/mascotas/catalogo')
     foto = page.get_by_role('img', name='Foto de Nala')

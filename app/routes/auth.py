@@ -78,10 +78,6 @@ def redirigir_tras_login(destino, por_defecto='index'):
 # Clave de la sesión donde se guarda `next` durante el login con Google
 SESION_NEXT_GOOGLE = 'next_google'
 
-# Mensaje general cuando el formulario tiene errores en sus campos. Auth ya no
-# lo usa (el resumen de errores lo sustituye); lo siguen usando otras vistas.
-MENSAJE_REVISAR = 'Revisa los campos marcados.'
-
 # Campos del registro que se vuelven a mostrar tras un error (nunca la contraseña)
 CAMPOS_REGISTRO = ('email', 'nombre', 'apellidos', 'telefono', 'direccion')
 
