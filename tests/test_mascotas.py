@@ -199,7 +199,7 @@ class TestCRUD:
         }, follow_redirects=True)
 
         assert response.status_code == 200
-        assert 'creada exitosamente' in response.data.decode() or 'Rocky' in response.data.decode()
+        assert 'Se ha creado la ficha de Rocky.' in response.data.decode() or 'Rocky' in response.data.decode()
 
         # Verificar en BD
         mascota = Mascota.query.filter_by(nombre='Rocky').first()

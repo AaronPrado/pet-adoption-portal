@@ -15,7 +15,6 @@ from app import adopciones, db, fotos
 from app.adopciones import consulta_mascota_bloqueada
 from app.decorators import admin_required
 from app.models import Mascota, Solicitud
-from app.routes.auth import MENSAJE_REVISAR
 
 # Crear blueprint
 bp = Blueprint('mascotas', __name__, url_prefix='/mascotas')
@@ -228,7 +227,7 @@ def admin_nueva():
         valores = _leer_formulario_mascota()
         errores, datos, foto_subida = _validar_mascota(valores, request.files.get('foto'))
         if errores:
-            flash(MENSAJE_REVISAR, 'danger')
+            # El resumen de errores de la plantilla avisa y lleva a cada campo
             return _formulario_nueva(valores, errores, 400)
 
         nueva_mascota = Mascota(**datos, estado='disponible')
@@ -242,7 +241,7 @@ def admin_nueva():
             current_app.logger.exception('Error al crear la mascota')
             flash('No se pudo crear la mascota. Inténtalo de nuevo.', 'danger')
             return _formulario_nueva(valores)
-        flash(f'Mascota "{nueva_mascota.nombre}" creada exitosamente.', 'success')
+        flash(f'Se ha creado la ficha de {nueva_mascota.nombre}.', 'success')
         return redirect(url_for('mascotas.admin_lista'))
 
     # GET: Mostrar formulario vacío
@@ -355,10 +354,24 @@ def _borrar_foto_si_nadie_la_usa(url):
         current_app.logger.exception('No se pudo borrar la foto anterior %s', url)
 
 
+def _especies_existentes():
+    """
+    Especies ya usadas, para el `datalist` del formulario de mascota.
+
+    Una sola consulta DISTINCT. Se normalizan con Mascota.normalizar_especie
+    (como al guardar) para no repetir una especie heredada sin normalizar
+    («  PERRO » y «Perro»), y se ordenan sin distinguir mayúsculas.
+    """
+    especies = db.session.scalars(select(Mascota.especie).distinct()).all()
+    return sorted({Mascota.normalizar_especie(e) for e in especies if e} - {''}, key=str.casefold)
+
+
 def _contexto_formulario(valores, errores):
     """
     Contexto común del formulario de mascota.
 
+    `especies` son las sugerencias del campo de especie, que admite también
+    una nueva.
     `subida_disponible` oculta el campo de archivo si no hay backend de fotos.
     `foto_descartada` avisa de que hay que volver a elegir la foto: el
     navegador no puede conservar un archivo al volver a pintar el formulario.
@@ -371,6 +384,7 @@ def _contexto_formulario(valores, errores):
     return {
         'valores': valores,
         'errores': errores or {},
+        'especies': _especies_existentes(),
         'subida_disponible': subida_disponible,
         'foto_descartada': subida_disponible and bool(foto and foto.filename),
         'max_bytes_foto': limite - MARGEN_PETICION_FOTO,
@@ -422,7 +436,6 @@ def admin_editar(mascota_id):
         foto_anterior = mascota.foto_url
         errores, datos, foto_subida = _validar_mascota(valores, request.files.get('foto'), foto_anterior)
         if errores:
-            flash(MENSAJE_REVISAR, 'danger')
             return _formulario_edicion(mascota, valores, errores, 400)
 
         for atributo, valor in datos.items():
@@ -441,7 +454,7 @@ def admin_editar(mascota_id):
         # Solo tras guardar: una foto nueva (subida o URL distinta) sustituye a la anterior
         if datos['foto_url'] != foto_anterior:
             _borrar_foto_si_nadie_la_usa(foto_anterior)
-        flash(f'Mascota "{datos["nombre"]}" actualizada exitosamente.', 'success')
+        flash(f'Se han guardado los cambios de {datos["nombre"]}.', 'success')
         return redirect(url_for('mascotas.admin_lista'))
 
     # GET: Mostrar formulario con datos actuales

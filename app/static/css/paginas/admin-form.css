@@ -1,0 +1,92 @@
+/*
+  Formulario de mascota del panel (B5.2): alta y edición. Solo tokens de
+  sistema.css. Va en la capa `componentes`, la misma de los componentes que
+  coloca (`campo`, `grupo-opciones`, `boton`, `chapa`), y solo define clases
+  propias (`admin-form*`, `foto-formulario*`, `estado-mascota`).
+*/
+@layer componentes {
+  .admin-form {
+    width: 100%;
+    max-width: var(--medida-texto);
+    margin-inline: auto;
+  }
+
+  .admin-form__panel,
+  .estado-mascota {
+    padding: var(--esp-5);
+    background-color: var(--color-superficie);
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio-md);
+    box-shadow: var(--sombra-1);
+  }
+
+  /* Campos cortos en columnas cuando caben; a 320 px, uno debajo de otro */
+  .admin-form__fila {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--ancho-tarjeta-min)), 1fr));
+    column-gap: var(--esp-5);
+  }
+
+  /* Un campo sin ayuda junto a otro con ayuda no estira su etiqueta ni su control */
+  .admin-form__fila > .campo,
+  .admin-form__fila > .grupo-opciones {
+    align-content: start;
+  }
+
+  .admin-form__foto {
+    padding-block-start: var(--esp-5);
+    border-block-start: 1px solid var(--color-borde);
+  }
+
+  .admin-form__acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--esp-3);
+  }
+
+  /* Foto actual y vista previa de la elegida */
+  .foto-formulario {
+    display: grid;
+    gap: var(--esp-2);
+    max-width: var(--ancho-tarjeta-min);
+    margin: 0 0 var(--esp-5);
+  }
+
+  /* display: grid ganaría al atributo hidden */
+  .foto-formulario[hidden] {
+    display: none;
+  }
+
+  .foto-formulario--previa {
+    padding: var(--esp-2);
+    border: 2px dashed var(--color-borde-control);
+    border-radius: var(--radio-md);
+  }
+
+  .foto-formulario__imagen {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    background-color: var(--color-fondo);
+    border-radius: var(--radio-sm);
+  }
+
+  .foto-formulario__pie {
+    font-size: var(--texto-sm);
+    color: var(--color-texto-suave);
+  }
+
+  /* Estado (solo en edición): chapa, explicación y su acción */
+  .estado-mascota {
+    display: grid;
+    justify-items: start;
+    gap: var(--esp-3);
+    margin-block-start: var(--esp-6);
+  }
+
+  .estado-mascota h2,
+  .estado-mascota p {
+    margin: 0;
+  }
+}

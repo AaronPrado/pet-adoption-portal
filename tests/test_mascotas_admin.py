@@ -96,7 +96,13 @@ class _CamposFormulario(HTMLParser):
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
         nombre = attrs.get('name')
-        if tag == 'input' and nombre and attrs.get('type') not in ('file', 'checkbox', 'hidden'):
+        if tag == 'input' and nombre and attrs.get('type') == 'radio':
+            # Un grupo de radios envía solo la opción marcada (o nada: '')
+            if 'checked' in attrs:
+                self.datos[nombre] = attrs.get('value') or ''
+            else:
+                self.datos.setdefault(nombre, '')
+        elif tag == 'input' and nombre and attrs.get('type') not in ('file', 'checkbox', 'hidden'):
             self.datos[nombre] = attrs.get('value') or ''
         elif tag == 'textarea' and nombre:
             self._textarea = nombre
@@ -192,7 +198,8 @@ def assert_conserva(html, enviados):
 
 def assert_error_en_campo(html, campo, mensaje):
     """El error aparece junto a su campo y el campo apunta a él."""
-    assert f'<div id="{campo}-error" class="invalid-feedback">{mensaje}</div>' in html
+    assert (f'<p id="{campo}-error" class="campo__error"><span class="visualmente-oculto">Error: </span>'
+            f'{mensaje}</p>') in html
     invalidos = campos_invalidos(html)
     assert list(invalidos) == [campo]
     assert f'{campo}-error' in invalidos[campo].split()
@@ -258,7 +265,8 @@ class TestCrearMascota:
         html = response.data.decode()
         assert response.status_code == 400
         assert set(campos_invalidos(html)) == {'nombre', 'especie', 'edad_aprox'}
-        assert 'Revisa los campos marcados.' in html
+        # B5.2: el resumen de errores sustituye al aviso general
+        assert 'Revisa estos campos antes de continuar' in html
 
     def test_con_errores_no_sube_la_foto(self, app, client, auth_headers_admin):
         datos = datos_mascota(nombre='R', foto=foto_png())
@@ -295,7 +303,7 @@ class TestCrearMascota:
         datos = datos_mascota(nombre='R', foto=foto_png())
         html = client.post('/mascotas/admin/nueva', data=datos, content_type='multipart/form-data').data.decode()
 
-        assert '<div id="foto-aviso" class="form-text">Vuelve a seleccionar la foto' in html
+        assert '<p id="foto-aviso" class="campo__ayuda">Vuelve a seleccionar la foto' in html
         assert re.search(r'name="foto"[^>]*aria-describedby="foto-aviso foto-ayuda"', html)
 
     def test_foto_rechazada_describe_error_y_aviso(self, client, auth_headers_admin):
@@ -368,7 +376,7 @@ class TestFormularioFoto:
     def test_explica_formatos_y_prioridad_del_archivo(self, client, auth_headers_admin):
         html = client.get('/mascotas/admin/nueva').data.decode()
 
-        assert '<div id="foto-ayuda" class="form-text">JPG, PNG, GIF o WebP. Máximo 5 MB.</div>' in html
+        assert '<p id="foto-ayuda" class="campo__ayuda">JPG, PNG, GIF o WebP. Máximo 5 MB.</p>' in html
         assert re.search(r'name="foto"[^>]*aria-describedby="foto-ayuda"', html)
         assert 'accept=".jpg,.jpeg,.png,.gif,.webp,' in html
         assert 'O pega el enlace de una imagen' in html
@@ -405,8 +413,8 @@ class TestSinBackendDeFotos:
 
         html = response.data.decode()
         assert response.status_code == 400
-        assert (f'<div id="foto-error" class="invalid-feedback d-block">{fotos.MENSAJE_NO_DISPONIBLE}</div>'
-                in html)
+        assert ('<p id="foto-error" class="campo__error"><span class="visualmente-oculto">Error: </span>'
+                f'{fotos.MENSAJE_NO_DISPONIBLE}</p>') in html
         assert 'Quita el archivo y pega el enlace https://' in html
         assert re.search(r'name="foto_url"[^>]*aria-describedby="foto-error foto-no-disponible foto_url-ayuda"', html)
         assert 'foto-aviso' not in html
@@ -569,7 +577,8 @@ class TestEditarMascota:
         """La ruta /fotos/<clave> no es https://, pero es la foto actual: se acepta tal cual."""
         foto = con_foto_local.foto_url
         html = client.get(self.url(con_foto_local)).data.decode()
-        assert f'<img src="{foto}" alt="Foto actual de Cerbero"' in html
+        assert re.search(rf'<img class="foto-formulario__imagen" src="{foto}"[^>]*alt="Foto actual de Cerbero, perro"',
+                         html)
         datos = campos_del_formulario(html)
         assert datos['foto_url'] == foto
         response = client.post(self.url(con_foto_local), data=datos)
@@ -844,7 +853,7 @@ class TestEstadoManual:
 
         assert f'action="/mascotas/admin/adoptada-fuera/{mascota_disponible.id}"' in html
         assert 'Marcar como adoptada fuera del portal' in html
-        assert 'se rechazarán 1 solicitud' in html
+        assert 'se rechazará 1 solicitud pendiente' in html
         accion = html.split('/mascotas/admin/adoptada-fuera/', 1)[1].split('</form>', 1)[0]
         assert 'name="csrf_token"' in accion
         assert 'Volver a disponible' not in html
