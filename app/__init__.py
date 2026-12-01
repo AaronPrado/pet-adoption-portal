@@ -40,10 +40,9 @@ csrf = CSRFProtect()
 limiter = Limiter(key_func=get_remote_address)
 
 
-# Content Security Policy: scripts, estilos y fuentes solo propios. Bootstrap
-# se sirve desde app/static/vendor/ (ADR-0001) y las plantillas no llevan
-# estilos en línea (tests/test_plantillas.py), así que no hace falta
-# 'unsafe-inline'. Bootstrap JS aplica estilos con el CSSOM, que la CSP permite.
+# Content Security Policy: scripts, estilos y fuentes solo propios, servidos
+# desde app/static/ (ADR-0001), y las plantillas no llevan estilos en línea
+# (tests/test_plantillas.py), así que no hace falta 'unsafe-inline'.
 CSP = (
     "default-src 'self'; "
     "script-src 'self'; "

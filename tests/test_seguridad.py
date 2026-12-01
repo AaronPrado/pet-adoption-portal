@@ -70,8 +70,8 @@ class TestCabeceras:
         assert "frame-ancestors 'none'" in response.headers['Content-Security-Policy']
 
     def test_csp_sin_unsafe_inline_ni_cdn(self, client):
-        """ADR-0001: Bootstrap se sirve desde /static, así que la CSP no
-        necesita la CDN ni 'unsafe-inline'. Se fijan todas las directivas
+        """ADR-0001: todo el CSS y el JS se sirven desde /static, así que la
+        CSP no necesita la CDN ni 'unsafe-inline'. Se fijan todas las directivas
         para que ninguna se relaje sin que falle este test."""
         csp = client.get('/').headers['Content-Security-Policy']
         assert 'unsafe-inline' not in csp

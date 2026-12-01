@@ -1,11 +1,10 @@
 """
 Páginas de error de la web.
 
-Todas renderizan errores/error.html, que extiende la base sin Bootstrap,
-base.html (lang="es" y navegación), con su código de estado, un h1 en
-español y al menos una salida. Las rutas de /api/ conservan su
-respuesta: devolver la propia excepción deja que Werkzeug o flask-restx
-la formateen ({"error": ...}).
+Todas renderizan errores/error.html, que extiende base.html (lang="es" y
+navegación), con su código de estado, un h1 en español y al menos una
+salida. Las rutas de /api/ conservan su respuesta: devolver la propia
+excepción deja que Werkzeug o flask-restx la formateen ({"error": ...}).
 """
 
 import math

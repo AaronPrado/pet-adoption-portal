@@ -1,9 +1,7 @@
 """
-Tests de la base nueva sin Bootstrap (`base.html`, B3.6): marca,
-navegación, avisos y pie. El contexto de la marca está en test_contexto.py.
-
-Las páginas de error son las primeras que la extienden; el resto sigue en
-`base_bootstrap.html` hasta su migración (fases 4 y 5).
+Tests de la base (`base.html`, B3.6): marca, navegación, avisos y pie. El
+contexto de la marca está en test_contexto.py. Que todas las páginas la
+extiendan y que no quede Bootstrap lo comprueba test_plantillas.py.
 """
 
 import re
@@ -17,7 +15,6 @@ from flask_login import login_user
 from app import contexto, db
 
 RAIZ_APP = Path(__file__).resolve().parent.parent / 'app'
-PLANTILLAS = RAIZ_APP / 'templates'
 # utcnow() devuelve UTC sin zona
 EN_2031 = datetime(2031, 5, 1, tzinfo=UTC).replace(tzinfo=None)
 SISTEMA_CSS = (RAIZ_APP / 'static' / 'css' / 'sistema.css').read_text(encoding='utf-8')
@@ -42,31 +39,6 @@ def enlace_nav(html, texto):
     coincidencia = re.search(rf'(<a [^>]*>)\s*{re.escape(texto)}\s*</a>', html)
     assert coincidencia, texto
     return coincidencia.group(1)
-
-
-class TestPlantillas:
-
-    def test_cada_pagina_extiende_una_de_las_dos_bases(self):
-        """Mientras dure la migración, una página usa base.html o base_bootstrap.html; la migrada no lleva Bootstrap."""
-        bases = {}
-        for ruta in PLANTILLAS.rglob('*.html'):
-            coincidencia = re.match(r'{% extends "([^"]+)" %}', ruta.read_text(encoding='utf-8'))
-            if coincidencia:
-                bases[ruta.relative_to(PLANTILLAS).as_posix()] = coincidencia.group(1)
-
-        assert set(bases.values()) <= {'base.html', 'base_bootstrap.html'}
-        assert bases['errores/error.html'] == 'base.html'
-        clases_bootstrap = re.compile(r'class="[^"]*\b(btn(-\w+)?|card(-\w+)?|col(-\w+)+|row|badge|alert|container|'
-                                      r'form-(control|select|label)|page-(link|item)|mb-\d|mt-\d|d-flex)\b')
-        for plantilla, base in bases.items():
-            if base == 'base.html':
-                texto = (PLANTILLAS / plantilla).read_text(encoding='utf-8')
-                assert not clases_bootstrap.search(texto), f'{plantilla} usa clases de Bootstrap'
-
-    def test_la_base_nueva_no_carga_bootstrap(self):
-        texto = re.sub(r'{#.*?#}', '', (PLANTILLAS / 'base.html').read_text(encoding='utf-8'), flags=re.S)
-        assert 'bootstrap' not in texto.lower()
-        assert 'data-bs-' not in texto
 
 
 class TestCabecera:

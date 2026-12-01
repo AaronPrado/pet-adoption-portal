@@ -9,8 +9,8 @@ Chromium. Se ejecutan con:
 
 Los tests van en un módulo por área (`test_navegacion.py`, `test_catalogo.py`,
 `test_solicitud.py` y `test_admin.py`) y localizan los elementos por rol, por
-etiqueta o por texto accesible, no por clases de Bootstrap ni por la
-estructura del HTML, para que sobrevivan al rediseño.
+etiqueta o por texto accesible, no por clases CSS ni por la estructura
+del HTML, para que sobrevivan al rediseño.
 """
 
 import threading

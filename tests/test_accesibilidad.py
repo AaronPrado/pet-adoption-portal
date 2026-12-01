@@ -128,8 +128,8 @@ def test_pagina_de_error_con_sesion_iniciada(client, auth_headers_adoptante):
 
 
 def test_pagina_de_error_como_admin(client, auth_headers_admin):
-    """Las páginas de error usan la base sin Bootstrap (base.html): su
-    navegación, con el menú de admin, también se comprueba."""
+    """Las páginas de error usan base.html: su navegación, con el menú de
+    admin, también se comprueba."""
     assert problemas(client, '/no-existe', 404) == []
 
 

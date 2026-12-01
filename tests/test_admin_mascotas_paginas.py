@@ -11,12 +11,11 @@ import pytest
 
 from app import db
 from app.models import Mascota, Solicitud, Usuario
+from tests.test_catalogo_paginas import CLASES_BOOTSTRAP
 
 LISTA = '/mascotas/admin'
 PLANTILLA = Path(__file__).resolve().parent.parent / 'app/templates/mascotas/admin/lista.html'
 CSS = Path(__file__).resolve().parent.parent / 'app/static/css/paginas/admin-mascotas.css'
-CLASES_BOOTSTRAP = re.compile(r'class="[^"]*\b(btn(-\w+)?|card(-\w+)?|col-\w+|row|badge|bg-\w+|alert|container|'
-                              r'table(-\w+)?|text-muted|page-link|page-item|mb-\d|mt-\d|d-none|d-flex)\b')
 COLUMNAS = ['ID', 'Nombre', 'Especie', 'Raza', 'Edad', 'Tamaño', 'Estado', 'Acciones']
 
 

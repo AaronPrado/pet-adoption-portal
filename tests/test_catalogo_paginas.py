@@ -7,14 +7,16 @@ import re
 from pathlib import Path
 
 import pytest
-from flask import render_template_string
 
 from app import db
 from app.models import Mascota, Solicitud, Usuario
 
 CATALOGO = '/mascotas/catalogo'
-CLASES_BOOTSTRAP = re.compile(r'class="[^"]*\b(btn|card|col-\w+|row|badge|alert|container|form-control|form-select|'
-                              r'form-label|page-link|page-item|mb-\d|mt-\d)\b')
+# Clases de Bootstrap en el HTML renderizado; la usan también los tests de las
+# demás páginas (adoptante y panel de admin)
+CLASES_BOOTSTRAP = re.compile(r'class="[^"]*\b(btn(-\w+)?|card(-\w+)?|col-\w+|row|badge|bg-\w+|alert|container|'
+                              r'table(-\w+)?|form-(control|select|label|text|check(-\w+)?)|invalid-feedback|'
+                              r'is-invalid|text-muted|rounded|page-link|page-item|mb-\d|mt-\d|d-none|d-flex|d-block)\b')
 
 
 def html_de(client, url):
@@ -179,16 +181,6 @@ class TestPaginacion:
 
         assert 'especie=Gato&amp;page=2' in html
         assert '_external' not in html and 'endpoint=' not in html
-
-    def test_macro_bootstrap_sigue_disponible_hasta_b5_4(self, app, treinta):
-        """La macro `paginacion` de Bootstrap no se borra hasta retirar base_bootstrap.html (B5.4)."""
-        plantilla = "{% from 'macros/paginacion.html' import paginacion %}{{ paginacion(pagina, 'mascotas.catalogo') }}"
-        with app.test_request_context(CATALOGO):
-            html = render_template_string(plantilla, pagina=db.paginate(db.select(Mascota), per_page=12))
-
-        assert 'class="pagination' in html and 'page-link' in html
-
-
 
 
 @pytest.mark.parametrize('css', ['catalogo.css'])

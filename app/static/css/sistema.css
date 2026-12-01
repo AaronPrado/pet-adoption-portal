@@ -211,8 +211,7 @@
   }
 
   /* Foco visible en todo lo enfocable (P-17). Solo con teclado: el clic no
-     pinta el anillo. Bootstrap no se carga en las páginas que usan este
-     archivo (base.html), así que su `outline: 0` no llega aquí. */
+     pinta el anillo. */
   a:focus-visible,
   button:focus-visible,
   input:focus-visible,
@@ -1108,10 +1107,7 @@
 }
 
 @layer utilidades {
-  /* .visually-hidden: el mismo nombre que Bootstrap, porque app.js la usa en
-     la región que anuncia «Enviando…» y tiene que seguir oculta sin él */
   .visualmente-oculto,
-  .visually-hidden,
   .visualmente-oculto-enfocable:not(:focus) {
     position: absolute;
     width: 1px;
