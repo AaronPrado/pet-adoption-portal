@@ -228,8 +228,7 @@ solo `app/adopciones.py`, que usan las rutas web y la API:
   `is_active` para que las cuentas desactivadas no puedan iniciar sesión
 - **Configuración:** `DevelopmentConfig`, `TestingConfig` y `ProductionConfig`
   heredan de `Config` y redefinen `init_app()`
-- **Templates Jinja2:** las páginas extienden `base.html` o, hasta su
-  migración, `base_bootstrap.html`
+- **Templates Jinja2:** todas las páginas extienden `base.html`
 
 ### 5. Decoradores
 - **@admin_required:** Decorador personalizado en `app/decorators.py`
@@ -277,9 +276,8 @@ app/
 │       ├── mascotas.py  # Listado paginado y detalle (público)
 │       └── solicitudes.py # Crear y consultar solicitudes (JWT)
 │
-├── templates/           # Plantillas Jinja2 (heredan de una de las dos bases)
-│   ├── base.html        # Base sin Bootstrap (sistema de diseño): páginas migradas
-│   ├── base_bootstrap.html  # Base con Bootstrap: páginas aún sin migrar
+├── templates/           # Plantillas Jinja2 (todas las páginas heredan de base.html)
+│   ├── base.html        # Base única (sistema de diseño, ADR-0002)
 │   ├── index.html
 │   ├── errores/
 │   │   └── error.html   # Página común de error (400, CSRF, 403, 404, 405, 429, 500)
@@ -298,14 +296,12 @@ app/
     ├── css/
     │   ├── sistema.css  # Sistema de diseño (ADR-0002): tokens, base y componentes
     │   ├── marca.css    # Marca de la protectora: acento y fuentes (solo tokens)
-    │   ├── paginas/     # CSS de cada página migrada (inicio.css); solo tokens
-    │   └── styles.css   # Estilos de base_bootstrap.html (se retira con Bootstrap)
+    │   └── paginas/     # CSS propio de cada página (inicio.css...); solo tokens
     ├── img/             # Imágenes de la portada (hero-640/1280.webp) y su origen
     ├── fonts/           # Atkinson Hyperlegible y Fraunces en WOFF2 (OFL)
     ├── js/app.js        # Confirmaciones `data-confirmar`, límite de tamaño y vista previa de la foto,
     │                    # doble envío, foco en el resumen de errores y menús de base.html (sin JS inline)
-    ├── js/con-js.js     # Marca <html> con .con-js antes del primer pintado (head de base.html)
-    └── vendor/bootstrap/5.3.0/  # Bootstrap CSS y bundle JS con su LICENSE (ADR-0001), sin CDN
+    └── js/con-js.js     # Marca <html> con .con-js antes del primer pintado (head de base.html)
 
 config.py                # Configuración por entornos
 migrations/              # Migraciones de Alembic
@@ -327,16 +323,15 @@ con `zoneinfo`, con el cambio de hora incluido: `{{ f|fecha_local }}` da «15 de
 noviembre de 2026» y `{{ f|fecha_local(hora=true) }}`, «15 de noviembre de 2026,
 14:53». Los meses salen de una tabla propia, no del locale del sistema. Una
 zona desconocida impide arrancar la app. `tzdata` está en `requirements.txt`
-porque Docker slim y Windows no traen la base de zonas. Hoy lo usan
-`solicitudes/mis_solicitudes.html` y `solicitudes/detalle.html`; las plantillas
-del panel de solicitudes (`admin/lista.html` y `admin/revisar.html`) siguen con
-`strftime` en UTC hasta la fase 5.
+porque Docker slim y Windows no traen la base de zonas. Lo usan todas las
+plantillas que muestran fechas (las solicitudes del adoptante y del panel);
+ninguna usa `strftime`.
 
 ### Páginas de error de la web
 
 `app/errores.py` registra los manejadores de 400, `CSRFError`, 403, 404, 405,
 413, 429 y 500. Salvo el 413, todos renderizan `errores/error.html`, que
-extiende la base sin Bootstrap, `base.html` (`lang="es"`, navegación), con su
+extiende `base.html` (`lang="es"`, navegación), con su
 código de estado, un `h1` en español (`cabecera_pagina`) y al menos una salida
 (`enlace_boton`). 400, 403 y 404 se declaran en la tabla `ERRORES_SIMPLES`;
 el resto tiene lógica propia.
@@ -376,7 +371,7 @@ cambiar las plantillas:
   tampoco se bloquea. Los formularios GET y los que se abren en otra ventana
   (`target`) no se tocan.
 - **Anuncio:** `aria-busy` no lo leen los lectores de pantalla. «Enviando…» se
-  escribe en una región `role="status"` con la clase `visually-hidden`, que
+  escribe en una región `role="status"` con la clase `visualmente-oculto`, que
   se crea vacía al cargar (una región viva tiene que existir antes de
   cambiar). Un segundo intento se ignora, pero se vuelve a anunciar.
 - **Liberación:** si la respuesta no llega (red caída, envío detenido o una
@@ -474,8 +469,7 @@ indica `FOTOS_BACKEND`:
 
 El CSS propio sigue la ADR-0002: tokens en custom properties y una identidad
 neutra en la que el color lo ponen las fotos de los animales. No hay modo
-oscuro. Lo enlaza la base sin Bootstrap, `base.html` (abajo); las páginas aún
-sin migrar siguen con `base_bootstrap.html` y `styles.css`.
+oscuro. Lo enlaza `base.html` (abajo), la base de todas las páginas.
 
 - `app/static/css/sistema.css` declara `@layer reset, tokens, base,
   componentes, utilidades` y contiene los tokens comunes: color (`--color-*`),
@@ -516,25 +510,17 @@ bordes de control y foco ≥ 3:1), así que un acento demasiado claro hace falla
 los tests. También comprueba que cada `@font-face` usa `swap` y que su WOFF2
 existe.
 
-Bootstrap y el sistema no conviven en la misma página: cada una carga una
-base distinta, así que no hace falta meter Bootstrap en una `@layer`. Si
-alguna vez tuvieran que convivir, habría que hacerlo, porque las reglas sin
-capa ganan siempre a las de cualquier `@layer` (`@import url(...)
-layer(bootstrap);` en una capa declarada la primera).
+### La base (B3.6)
 
-### Las dos bases (B3.6)
+Bootstrap se retiró por fases (ADR-0001): las páginas se migraron de una base
+con Bootstrap a `base.html` entre B3.6 y B5.3, y B5.4 borró la base antigua,
+el Bootstrap vendorizado y `styles.css`. Ahora `base.html` es la única base:
+carga `sistema.css`, `marca.css` y `app.js`, y `tests/test_plantillas.py`
+comprueba que toda página la extiende y que ninguna plantilla tiene clases,
+atributos `data-bs-*` ni rutas de Bootstrap.
 
-Durante la migración por fases (ADR-0001) hay dos plantillas base. Cada
-página extiende una sola; `tests/test_base.py` comprueba cuáles usan la nueva.
-
-| Base | Carga | Quién la usa |
-|------|-------|--------------|
-| `base.html` | `sistema.css`, `marca.css` y `app.js` | Todas las páginas desde B5.2 (el formulario de mascota fue la última en migrar). Toda página nueva |
-| `base_bootstrap.html` | Bootstrap vendorizado con SRI, `styles.css` y `app.js` | Ya no la extiende ninguna página. Se borra en B5.4, con Bootstrap |
-
-`base.html` tiene los mismos bloques que la antigua (`title`, `extra_css`,
-`content` y `extra_js`), así que migrar una página empieza por cambiar su
-`{% extends %}`. Lleva:
+`base.html` tiene los bloques `title`, `extra_css`, `content` y `extra_js`.
+Lleva:
 
 - **Salto al contenido** hacia `<main id="contenido" tabindex="-1">`, y los
   avisos flash (macro `avisos`) dentro de `<main>`.
@@ -543,7 +529,7 @@ página extiende una sola; `tests/test_base.py` comprueba cuáles usan la nueva.
   Sin `MARCA_LOGO` se pinta una huella SVG con `currentColor`; con él, esa
   imagen (`<img alt="">`, el nombre ya está al lado): una ruta relativa se
   sirve desde `static/` y la URL resultante pasa por `url_segura`.
-- **Navegación** con los mismos enlaces que la antigua (anónimo, adoptante y
+- **Navegación** con los enlaces de cada perfil (anónimo, adoptante y
   admin), `aria-current="page"` en la página actual y «Cerrar Sesión» por
   POST con `csrf_token`. El usuario sale de `usuario_nav()`, que nunca lanza:
   si no se puede cargar (base de datos caída en un 500), se trata como
@@ -579,9 +565,8 @@ reflow con textos largos están en `tests/e2e/test_navegacion.py`.
 ### Macros de formulario
 
 `app/templates/macros/formulario.html` genera los formularios accesibles con
-las clases del sistema (`campo`, `boton`, `aviso`...), no las de Bootstrap.
-De momento solo `base.html` usa `avisos`: los formularios se migran en la
-fase 4 del plan de frontend.
+las clases del sistema (`campo`, `boton`, `aviso`...). Todos los formularios
+de la web las usan.
 
 ```jinja
 {% import "macros/formulario.html" as f %}
@@ -646,8 +631,8 @@ renderiza cada macro y comprueba sus atributos, que la contraseña no se
 rellena y que el contenido se escapa; `tests/test_tokens.py`, que la capa
 `componentes` solo usa tokens de color, el foco visible, los objetivos de
 `--objetivo-min`, los estados hover, active, disabled, `aria-busy` e
-inválido (P-20) y la utilidad `.visually-hidden` (el mismo nombre que en
-Bootstrap), que oculta la región «Enviando…» de `app.js`.
+inválido (P-20) y la utilidad `.visualmente-oculto`, que oculta también la
+región «Enviando…» de `app.js`.
 
 ### Macros de componentes
 
@@ -724,9 +709,11 @@ páginas las adoptan en las fases 4 y 5.
   opacidad, para no bajar de 3:1. Las filas van en `{% call %}`, con la celda que identifica
   la fila como `<th scope="row">`; sin filas se pinta `vacia`. La región es
   `position: relative` para que los textos `visualmente-oculto` (absolutos)
-  de las celdas no desborden la página en el móvil. La usa la lista de
-  mascotas del admin (`mascotas/admin/lista.html`, CSS en
-  `paginas/admin-mascotas.css`).
+  de las celdas no desborden la página en el móvil. La usan las listas del
+  admin (`mascotas/admin/lista.html` y `solicitudes/admin/lista.html`). Su
+  filtro por estado es el componente `filtro-estado` de `sistema.css` (enlaces
+  con `aria-current`, con el aspecto de la paginación); el CSS propio de cada
+  lista está en `paginas/admin-mascotas.css` y `paginas/admin-solicitudes.css`.
 - **`estado_vacio(titulo, texto, accion_url, accion_texto, nivel=2)`**:
   título, texto y una acción secundaria opcional.
 - **`enlace_boton(texto, url, variante)`** (P-15): un `<a>` con las clases de
@@ -742,9 +729,8 @@ páginas las adoptan en las fases 4 y 5.
   (`_external`, `_scheme`, `_anchor`...) y `endpoint`, que chocan con
   `url_for`: `?endpoint=1` daba un 500.
 - `url_pagina(endpoint, numero)`, global de Jinja, hace lo mismo para
-  `paginacion_sistema` (`macros/paginacion.html`, base nueva; clases en
-  `paginas/catalogo.css`). `paginacion` conserva Bootstrap para las páginas
-  del panel que siguen en `base_bootstrap.html`.
+  `paginacion_sistema` (`macros/paginacion.html`; clases `paginacion*` en
+  la capa `componentes` de `sistema.css`), la única paginación de la web.
 - El filtro `url_segura` valida `enlace_boton`, `volver_url` y `accion_url`.
   Solo admite rutas propias (`/...`, pero no `//` ni `/\`) y `http:`,
   `https:` y `mailto:`, sin distinguir mayúsculas ni tener en cuenta los
@@ -911,7 +897,7 @@ producción):
 | Google OAuth | Solo emails verificados por Google; las cuentas desactivadas no entran |
 | Cuentas desactivadas | Pierden sesiones abiertas y tokens JWT |
 | Redirecciones | `next` solo admite rutas locales |
-| Navegador | CSP, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`; sin JavaScript inline; SRI en Bootstrap |
+| Navegador | CSP, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`; sin JavaScript inline ni recursos de terceros |
 | Errores | Mensajes genéricos al usuario; detalle solo en el log |
 | Dependencias | `pip-audit` en cada push |
 
@@ -926,28 +912,14 @@ img-src 'self' https: data:; font-src 'self'; object-src 'none';
 base-uri 'none'; form-action 'self'; frame-ancestors 'none'
 ```
 
-- **Sin terceros para CSS, JS ni fuentes.** Bootstrap 5.3.0 se sirve desde
-  `app/static/vendor/bootstrap/5.3.0/` (ADR-0001), marcado como
-  `linguist-vendored` en `.gitattributes`. Mientras dure la migración por
-  fases lo cargan las páginas que extienden `base_bootstrap.html`; se retira
-  en B5.4.
-- **SRI también en local.** `base_bootstrap.html` mantiene `integrity` (el mismo hash que
-  publicaba jsDelivr) sin `crossorigin`, que sobra en el mismo origen: si el
-  fichero vendorizado cambia o se corrompe, el navegador no lo aplica.
-  `tests/test_plantillas.py` comprueba que el hash coincide con el fichero.
+- **Sin terceros para CSS, JS ni fuentes.** Todo se sirve desde
+  `app/static/` (ADR-0001): el CSS propio, `app.js`, `con-js.js` y las fuentes
+  autoalojadas. `tests/test_plantillas.py` falla si `base.html` carga algo de
+  otro origen.
 - **Sin `'unsafe-inline'`.** Los estilos van en `app/static/css/` (`sistema.css`,
-  `marca.css` y, en las páginas sin migrar, `styles.css`);
-  `tests/test_plantillas.py` falla si una plantilla tiene `style=` o
-  `<style>`. Bootstrap JS (menú móvil, desplegables) aplica estilos con el
-  CSSOM (`element.style`), que la CSP no bloquea.
+  `marca.css` y `paginas/`); `tests/test_plantillas.py` falla si una
+  plantilla tiene `style=` o `<style>`.
 - **Imágenes:** `img-src` admite `https:` por las fotos externas de mascotas.
-- **Actualizar Bootstrap.** Descargar `bootstrap.min.css` y
-  `bootstrap.bundle.min.js` de la nueva versión a
-  `app/static/vendor/bootstrap/<versión>/` (con su `LICENSE`), calcular el
-  hash con `openssl dgst -sha384 -binary <fichero> | openssl base64 -A` y
-  cambiar en `base_bootstrap.html` la ruta y el `integrity` (`sha384-<hash>`). Después
-  borrar la carpeta de la versión anterior. El test de SRI saca la ruta de
-  `base_bootstrap.html`, así que falla si el hash no coincide con el fichero.
 
 ---
 
@@ -960,6 +932,6 @@ base-uri 'none'; form-action 'self'; frame-ancestors 'none'
   CSRF activado; fallan si hay errores de JavaScript o de CSP.
   Un módulo por área (`test_navegacion`, `test_catalogo`, `test_solicitud`,
   `test_adoptante` y `test_admin`), con lo común en `conftest.py`; cada cambio toca solo el de su
-  área y localiza por rol, etiqueta o texto, no por clases de Bootstrap.
+  área y localiza por rol, etiqueta o texto, no por clases CSS.
 - **GitHub Actions**: tests, `ruff`, `pip-audit`, e2e, migraciones y seed
   contra PostgreSQL 15 y construcción de la imagen Docker.
