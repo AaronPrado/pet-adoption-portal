@@ -252,7 +252,7 @@ class TestLista:
     def test_filtros_marcan_el_activo(self, client, auth_headers_admin, solicitud_pendiente):
         html = principal(html_de(client, f'{LISTA}?estado=pendiente'))
 
-        filtros = re.search(r'<nav class="filtros-estado" aria-label="Filtrar por estado">(.*?)</nav>',
+        filtros = re.search(r'<nav class="filtro-estado" aria-label="Filtrar por estado">(.*?)</nav>',
                             html, re.S).group(1)
         assert re.search(r'href="/solicitudes/admin\?estado=pendiente" aria-current="page">Pendientes</a>', filtros)
         assert re.search(r'href="/solicitudes/admin">Todas</a>', filtros)

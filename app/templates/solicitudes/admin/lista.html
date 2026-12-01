@@ -23,10 +23,10 @@
                      entradilla='Las pendientes salen primero, de la más antigua a la más reciente, '
                                 ~ 'para que nadie espere de más.') }}
 
-<nav class="filtros-estado" aria-label="Filtrar por estado">
-    <ul class="filtros-estado__lista">
+<nav class="filtro-estado" aria-label="Filtrar por estado">
+    <ul class="filtro-estado__lista">
         {%- for valor, texto in filtros %}
-        <li><a class="filtros-estado__enlace" href="{{ url_for('solicitudes.admin_lista', estado=valor or none) }}"
+        <li><a class="filtro-estado__enlace" href="{{ url_for('solicitudes.admin_lista', estado=valor or none) }}"
                {%- if valor == estado_filtro %} aria-current="page"{% endif %}>{{ texto }}</a></li>
         {%- endfor %}
     </ul>
