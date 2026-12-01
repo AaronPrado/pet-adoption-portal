@@ -1,5 +1,5 @@
 """
-Contexto común de las plantillas (base sin Bootstrap, `base.html`, B3.6).
+Contexto común de las plantillas (`base.html`, B3.6).
 
 - `contexto_marca`: context processor con la marca de la protectora
   (`MARCA_NOMBRE`, `MARCA_LOGO`, `MARCA_CONTACTO` y `MARCA_CREDITO` de

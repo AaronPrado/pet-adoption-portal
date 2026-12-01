@@ -15,14 +15,12 @@ from werkzeug.datastructures import FileStorage
 
 from app import db, fotos
 from app.models import Mascota, Solicitud, Usuario
+from tests.test_catalogo_paginas import CLASES_BOOTSTRAP
 
 NUEVA = '/mascotas/admin/nueva'
 RAIZ = Path(__file__).resolve().parent.parent
 PLANTILLA = RAIZ / 'app/templates/mascotas/admin/form.html'
 CSS = RAIZ / 'app/static/css/paginas/admin-form.css'
-CLASES_BOOTSTRAP = re.compile(r'class="[^"]*\b(btn(-\w+)?|card(-\w+)?|col-\w+|row|badge|bg-\w+|alert|container|'
-                              r'form-(control|select|label|text|check(-\w+)?)|invalid-feedback|is-invalid|'
-                              r'text-muted|rounded|mb-\d|mt-\d|d-none|d-flex|d-block)\b')
 FICHA = {'nombre': 'Rocky', 'especie': 'Perro', 'descripcion': 'Perro tranquilo y cariñoso', 'edad_aprox': '5'}
 
 

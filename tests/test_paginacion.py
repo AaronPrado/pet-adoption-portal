@@ -1,7 +1,6 @@
 """
-Macro `paginacion_sistema` (`macros/paginacion.html`), la paginación de la base
-nueva: accesibilidad de la página actual y de los extremos, y conservación de
-los filtros. La macro `paginacion` (Bootstrap) la cubren los tests del panel.
+Macro `paginacion_sistema` (`macros/paginacion.html`): accesibilidad de la
+página actual y de los extremos, y conservación de los filtros.
 """
 
 import re

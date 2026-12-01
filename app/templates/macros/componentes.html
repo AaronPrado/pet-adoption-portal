@@ -5,10 +5,9 @@
     {% import "macros/componentes.html" as c %}
 
   Todo el contenido pasa por el escape de Jinja. Las clases son las de la
-  capa `componentes` de sistema.css, no las de Bootstrap. Las URLs que
-  reciben pasan por `url_segura` (app/enlaces.py): rutas propias, http,
-  https o mailto; con cualquier otra (javascript:, //otro.sitio...) el enlace
-  no se pinta.
+  capa `componentes` de sistema.css. Las URLs que reciben pasan por
+  `url_segura` (app/enlaces.py): rutas propias, http, https o mailto; con
+  cualquier otra (javascript:, //otro.sitio...) el enlace no se pinta.
 #}
 
 {% set VARIANTES_BOTON = ('primario', 'secundario', 'peligro') %}

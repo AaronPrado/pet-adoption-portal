@@ -283,11 +283,10 @@ def test_estados_de_interaccion(selector):
     assert _cuerpos(_capa(_leer('sistema.css'), 'componentes'), selector), selector
 
 
-@pytest.mark.parametrize('clase', ['.visualmente-oculto', '.visually-hidden'])
-def test_utilidad_visualmente_oculto(clase):
-    """La región «Enviando…» de app.js usa .visually-hidden: tiene que existir sin Bootstrap."""
-    cuerpos = _cuerpos(_capa(_leer('sistema.css'), 'utilidades'), clase)
-    assert any('clip-path: inset(50%)' in c for c in cuerpos), clase
+def test_utilidad_visualmente_oculto():
+    """La usan las plantillas y la región «Enviando…» de app.js."""
+    cuerpos = _cuerpos(_capa(_leer('sistema.css'), 'utilidades'), '.visualmente-oculto')
+    assert any('clip-path: inset(50%)' in c for c in cuerpos)
 
 
 def test_capa_sin_cerrar():

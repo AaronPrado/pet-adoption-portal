@@ -188,7 +188,7 @@ def test_pagina_404_con_salida(page, errores_js):
     expect(page).to_have_url(re.compile(r'/mascotas/catalogo$'))
 
 
-# --- Base sin Bootstrap (base.html): de momento solo la usan las páginas de error ---
+# --- Base (base.html): menú con teclado, sin JS y reflow ---
 
 def test_base_nueva_menu_movil_con_teclado(page, errores_js):
     """A 375 px el menú se abre con Enter o Espacio y se cierra con Escape,

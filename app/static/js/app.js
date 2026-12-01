@@ -28,7 +28,7 @@ var liberaciones = new WeakMap();
 // que tiene que existir antes de cambiar su texto para que se anuncie.
 var estadoEnvio = document.createElement('div');
 estadoEnvio.setAttribute('role', 'status');
-estadoEnvio.className = 'visually-hidden';
+estadoEnvio.className = 'visualmente-oculto';
 document.body.appendChild(estadoEnvio);
 
 function anunciarEnvio() {
