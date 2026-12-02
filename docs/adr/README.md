@@ -14,3 +14,4 @@ Plantilla: [template.md](template.md).
 | [0003](0003-almacenamiento-de-fotos.md) | Almacenamiento de fotos con backend local en desarrollo y S3 en producción | aceptada | 2026-11-15 |
 | [0004](0004-solicitudes-en-paralelo.md) | Solicitudes en paralelo y estados de la mascota derivados del flujo | aceptada | 2026-11-15 |
 | [0005](0005-priorizacion-iteracion-frontend.md) | Priorización de la iteración de mejora del frontend | aceptada | 2026-11-15 |
+| [0006](0006-cuentas-vinculacion-y-revocacion.md) | Vinculación con Google y revocación de sesiones por versión | aceptada | 2026-12-01 |
